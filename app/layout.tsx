@@ -34,7 +34,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </noscript>
           </>
         ) : null}
-        <Script id="clarity">{`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","100zz9uhpak");`}</Script>
+        {/* Not on the team panel, which shows customers' details. Never id="clarity": window.clarity would be this tag, and Clarity would stop. */}
+        <Script id="ms-clarity">{`if(!/^\\/team(\\/|$)/.test(location.pathname))(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","100zz9uhpak");`}</Script>
       </body>
     </html>
   );
