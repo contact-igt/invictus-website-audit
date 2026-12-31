@@ -14,8 +14,8 @@ import { toIndustry } from "@/lib/industries";
 import { whatsappLink } from "@/lib/whatsapp";
 
 const faqs = [
-  ["Is it really free?", "Yes. The check, the first findings and the 30‑minute call cost nothing. You pay only if you ask us to fix something."],
-  ["When do I see the full report?", "On the call. We share our screen, take you through each problem and show how it can look instead."],
+  ["Is it really free?", "Yes. The check, your downloadable PDF audit report, and the optional 30-minute consultation call cost nothing. You pay only if you ask us to fix something."],
+  ["When do I see the full report?", "Right after the scan finishes — you can download the full automated PDF audit report immediately for free. If you want a walkthrough and a fix quote, you can also book an optional 30-minute call."],
   ["Do you need my website login?", "No. We only read pages any visitor can see, and we change nothing."],
   ["Will you tell me my exact Google position?", "On the call, we search for what you sell in your city and show you what appears. Results change by place and by day, so we don’t promise a position."],
   ["How much does it cost to fix?", "It depends on what we find. If you ask us to fix it, we send one clear price first, and you decide."],

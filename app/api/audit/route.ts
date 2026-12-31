@@ -6,7 +6,7 @@ import { INDUSTRIES } from "@/lib/industries";
 import { createLead } from "@/lib/lead";
 import { ipOf, limiter } from "@/lib/limit";
 import { newId } from "@/lib/store";
-import { startVisit, visitCookie } from "@/lib/visit";
+import { startPdfToken, startVisit, visitCookie } from "@/lib/visit";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -14,7 +14,7 @@ export const maxDuration = 60;
 /** What the visitor's browser is given: up to three problems, and only a count of the rest. */
 export type Summary = { host: string; pages: number; fix: number; review: number; shown: { area: Area; title: string; where: string }[]; passed: string[]; partly: boolean };
 /** The answer arrives as one JSON object per line: progress while the check runs, then the result. */
-export type CheckEvent = { type: "page"; pages: number; max: number } | { type: "stage"; stage: Stage } | { type: "done"; summary: Summary | null; saved: boolean };
+export type CheckEvent = { type: "page"; pages: number; max: number } | { type: "stage"; stage: Stage } | { type: "done"; summary: Summary | null; saved: boolean; downloadToken?: string };
 
 const tooMany = limiter(5, 60);
 const bad = (error: string, status = 400, field?: string) => NextResponse.json({ error, field }, { status });
@@ -85,8 +85,15 @@ export async function POST(req: Request) {
         problem = e instanceof Error ? e.message : "unknown reason";
       }
       const { record, saved, kept } = await createLead(lead, report, problem);
-      if (kept) await startVisit(visit, record.id);
-      send({ type: "done", summary: report ? summarise(report) : null, saved });
+      let downloadToken: string | undefined;
+      if (kept) {
+        await startVisit(visit, record.id);
+        if (report) {
+          downloadToken = newId();
+          await startPdfToken(downloadToken, record.id);
+        }
+      }
+      send({ type: "done", summary: report ? summarise(report) : null, saved, downloadToken });
       try {
         controller.close();
       } catch {}

@@ -9,7 +9,7 @@ import { Icon, PATHS } from "./Icons";
 import { useLanding } from "./Landing";
 
 type Running = { step: "running"; site: string; pages: number; max: number; stage: Stage | null };
-type Done = { step: "done"; site: string; business: string; industry: string; summary: Summary | null; saved: boolean };
+type Done = { step: "done"; site: string; business: string; industry: string; summary: Summary | null; saved: boolean; downloadToken?: string };
 type State = { step: "form" } | Running | Done;
 
 const STAGES: [Stage, string][] = [["contact", "Contact buttons"], ["google", "Google visibility"], ["seo", "SEO and speed"], ["wording", "Wording"], ["blog", "Blog"], ["mobile", "Mobile"], ["privacy", "Privacy"]];
@@ -78,7 +78,7 @@ export function CheckPanel({ opened }: { opened: number }) {
         setState((s) => (s.step !== "running" ? s : event.type === "page" ? { ...s, pages: event.pages, max: event.max } : event.type === "stage" ? { ...s, stage: event.stage } : s)),
       );
       if (result.saved) trackLead();
-      setState({ step: "done", site: website, business: String(body.hospital), industry: industryName(body.industry as typeof industry, String(body.industry_other ?? "")), summary: result.summary, saved: result.saved });
+      setState({ step: "done", site: website, business: String(body.hospital), industry: industryName(body.industry as typeof industry, String(body.industry_other ?? "")), summary: result.summary, saved: result.saved, downloadToken: result.downloadToken });
     } catch {
       setProblem({ text: "The check didn’t go through. Please try again, or message us on WhatsApp." });
       setState({ step: "form" });
@@ -139,9 +139,41 @@ function restOf({ fix, review, shown }: Summary): string {
 
 function Results({ s, heading }: { s: Done } & Heading) {
   const { summary: r } = s;
+  const [downloading, setDownloading] = useState(false);
+  const [pdfError, setPdfError] = useState("");
   const title = !r ? "We couldn’t read this website" : r.fix ? `${r.fix} to fix now, ${r.review} to review` : r.review ? `${r.review} to review` : "No problems found";
   const message = `Hello Invictus, I ran the website check for ${s.business} (${hostOf(s.site)}, ${s.industry}). Please tell me more about the results.`;
   const rest = r ? restOf(r) : "";
+
+  async function downloadPdf() {
+    if (downloading || !s.downloadToken) return;
+    setDownloading(true);
+    setPdfError("");
+    try {
+      const res = await fetch(`/api/audit/pdf?token=${encodeURIComponent(s.downloadToken)}`);
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        setPdfError(err?.error || "Could not download the PDF report. Please try again.");
+        return;
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get("content-disposition") ?? "";
+      const match = cd.match(/filename="([^"]+)"/);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = match?.[1] || `igt-website-audit-${hostOf(s.site)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setPdfError("Could not download the PDF report. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <div className="panel-body">
       <h2 id="panel-title" ref={heading} tabIndex={-1}>{title}</h2>
@@ -161,12 +193,18 @@ function Results({ s, heading }: { s: Done } & Heading) {
         </ul>
       ) : null}
       <div className="next">
-        <h3>{!r ? "Let’s look at it together" : r.fix + r.review ? "This is only the short version" : "Want a person to look too?"}</h3>
+        <h3>{!r ? "Let’s look at it together" : r.fix + r.review ? "Your full report is ready" : "Want a person to look too?"}</h3>
         <p>
           {!r ? "On a free 30-minute call we go through your website by hand and show you what we find."
-            : r.fix + r.review ? "On a free 30-minute call we show you every problem, how it can look instead, and one price to fix it."
-            : "The automatic check can’t judge spelling, facts or design. On a free 30-minute call we go through those with you."}
+            : r.fix + r.review ? "Download your full automated PDF report for free, or book an optional 30-minute call for a walkthrough and one clear price to fix it."
+            : "Download your full automated PDF report for free. You can also book an optional 30-minute call for a human review of spelling, facts, and design."}
         </p>
+        {r && s.downloadToken ? (
+          <button type="button" className="btn panel-btn outline" onClick={downloadPdf} disabled={downloading}>
+            {downloading ? "Preparing PDF..." : "Download Audit Report (PDF)"}
+          </button>
+        ) : null}
+        {pdfError ? <p className="notice" role="alert"><Icon d={PATHS.warn} />{pdfError}</p> : null}
         <a className="btn panel-btn green" href="/book">Book my report call</a>
         {s.saved ? null : <p className="notice"><Icon d={PATHS.warn} />Please also send us the WhatsApp message below, so our team gets your details.</p>}
         <a className="ask" href={whatsappLink(message)} target="_blank" rel="noopener" onClick={askedOnWhatsapp}>Ask on WhatsApp instead</a>

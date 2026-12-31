@@ -86,15 +86,20 @@ h1 { margin: 0 auto; max-width: 1080px; font-size: clamp(41px, 6cqi, 84px); line
 .card-link:hover { background: #0B1F1A; color: #fff; }
 .card-pic { height: calc(247 * var(--r)); background: #E6EFEB; }
 .card-pic img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
-.card.is-scroll.is-front { box-shadow: 0 calc(22 * var(--r)) calc(50 * var(--r)) #00211E59; }
-.card-pic-scroll { position: relative; overflow: hidden; container-type: size; box-shadow: inset 0 calc(8 * var(--r)) calc(14 * var(--r)) calc(-10 * var(--r)) #0B1F1A40; }
-.card-pic-scroll img.wall-roll { width: 100%; height: auto; object-fit: initial; object-position: 50% 0; will-change: transform; }
-.card.is-front .card-pic-scroll img.wall-roll { animation: wall-scroll 14s cubic-bezier(.45, 0, .55, 1) .6s infinite alternate; }
-.card.is-front .card-pic-scroll::after { content: ""; position: absolute; right: calc(5 * var(--r)); top: calc(8 * var(--r)); width: calc(4 * var(--r)); height: calc(34 * var(--r)); border-radius: 999px; background: #0B1F1A59; box-shadow: 0 0 0 1px #FFFFFF99; pointer-events: none; animation: wall-thumb 14s cubic-bezier(.45, 0, .55, 1) .6s infinite alternate; }
-.card.is-front:hover .card-pic-scroll img.wall-roll,
-.card.is-front:hover .card-pic-scroll::after { animation-play-state: paused; }
-@keyframes wall-scroll { 0%, 10% { transform: translateY(0); } 90%, 100% { transform: translateY(calc(100cqh - 100%)); } }
-@keyframes wall-thumb { 0%, 10% { transform: translateY(0); } 90%, 100% { transform: translateY(calc(100cqh - 50 * var(--r))); } }
+.card.is-front { z-index: 1; box-shadow: 0 calc(22 * var(--r)) calc(50 * var(--r)) #00211E59; }
+/* The front card's whole website scrolls inside its frame, from header to footer and back. */
+.card-pic { position: relative; overflow: hidden; container-type: size; }
+.card-pic img.wall-roll { position: absolute; left: 0; top: 0; height: auto; object-fit: initial; opacity: 0; will-change: transform; }
+.card-pic.is-rolling img.wall-roll { opacity: 1; animation: wall-scroll var(--t) cubic-bezier(.35, 0, .65, 1) .3s infinite alternate paused; }
+.card-pic.is-rolling::after { content: ""; position: absolute; right: calc(5 * var(--r)); top: calc(8 * var(--r)); width: calc(4 * var(--r)); height: calc(34 * var(--r)); border-radius: 999px; background: #0B1F1A59; box-shadow: 0 0 0 1px #FFFFFF99; pointer-events: none; animation: wall-thumb var(--t) cubic-bezier(.35, 0, .65, 1) .3s infinite alternate paused; }
+.card.is-front:not(.is-paused) .card-pic.is-rolling img.wall-roll, .card.is-front:not(.is-paused) .card-pic.is-rolling::after { animation-play-state: running; }
+.card-open { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding: 0 0 calc(12 * var(--r)); border: 0; background: none; cursor: pointer; }
+.card-open span { padding: calc(7 * var(--r)) calc(14 * var(--r)); border-radius: 999px; background: var(--ink); color: #fff; font-size: max(12px, calc(13 * var(--r))); font-weight: 700; opacity: 0; }
+.card.is-paused .card-open span, .card-open:focus-visible span { opacity: 1; }
+.card-open:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .card.is-front:hover .card-open span { opacity: 1; } }
+@keyframes wall-scroll { 0%, 3% { transform: translateY(0); } 97%, 100% { transform: translateY(calc(100cqh - 100%)); } }
+@keyframes wall-thumb { 0%, 3% { transform: translateY(0); } 97%, 100% { transform: translateY(calc(100cqh - 50 * var(--r))); } }
 
 /* Clients */
 .clients { padding-top: clamp(60px, 7cqi, 104px); padding-bottom: 0; }
@@ -387,6 +392,9 @@ h1 { margin: 0 auto; max-width: 1080px; font-size: clamp(41px, 6cqi, 84px); line
 .panel-btn { width: 100%; min-height: 60px; border-radius: 30px; font-size: 18px; }
 .panel-btn.green { background: var(--deep); }
 .panel-btn.green:hover { background: var(--ink); }
+.panel-btn.outline { background: #fff; color: var(--ink); border: 2px solid var(--ink); }
+.panel-btn.outline:hover { background: #E6F4EE; color: var(--ink); }
+.panel-btn:disabled { opacity: .65; cursor: wait; }
 .quiet { font-size: 18px; line-height: 1.5; font-weight: 500; color: var(--quiet); }
 .center { text-align: center; }
 .meter { height: 10px; flex: none; border-radius: 5px; background: #EEF2F0; overflow: hidden; }
@@ -498,6 +506,7 @@ h1 { margin: 0 auto; max-width: 1080px; font-size: clamp(41px, 6cqi, 84px); line
 @media (prefers-reduced-motion: no-preference) {
   .btn, .t3, .nav a, .play, .panel-x { transition: background-color .2s, color .2s; }
   .ring { transition: transform 1.1s cubic-bezier(.2, .8, .2, 1); }
+  .card { transition: transform .6s cubic-bezier(.2, .8, .2, 1); }
   .ob { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
   .tile:hover .ob { transform: translateY(-8px) rotate(-3deg); }
   .sb, .hs, .s2, .rb, .sl { transition: background-color .2s, color .2s, border-color .2s; }
@@ -522,6 +531,6 @@ h1 { margin: 0 auto; max-width: 1080px; font-size: clamp(41px, 6cqi, 84px); line
   html { scroll-behavior: auto; }
   .mq { overflow-x: auto; } /* stands still, and can be scrolled by hand */
   .lgo.again { display: none; }
-  .card.is-front .card-pic-scroll img.wall-roll { animation: none; transform: none; }
-  .card.is-front .card-pic-scroll::after { display: none; }
+  .card-pic.is-rolling img.wall-roll { animation: none; }
+  .card-pic.is-rolling::after, .card-open span { display: none; }
 }

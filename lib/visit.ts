@@ -14,6 +14,7 @@ export const visitCookie = (token: string, req: Request, name = NAME) => {
   return `${name}=${token}; Path=/; Max-Age=${HOURS * 3600}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
 };
 export const startVisit = (token: string, leadId: string) => write(`visit-${token}`, leadId, HOURS * 3600);
+export const startPdfToken = (token: string, leadId: string) => write(`pdf-${token}`, leadId, HOURS * 3600);
 
 export const adsCookie = (token: string, req: Request) => visitCookie(token, req, ADS);
 export function visitToken(cookies: string | null, name = NAME): string {
@@ -21,6 +22,11 @@ export function visitToken(cookies: string | null, name = NAME): string {
 }
 export async function visitLead(token: string): Promise<LeadRecord | null> {
   const id = token ? await read<string>(`visit-${token}`) : null;
+  return id ? readLead(id) : null;
+}
+export async function pdfLead(token: string): Promise<LeadRecord | null> {
+  if (!/^[\w-]{20,40}$/.test(token)) return null;
+  const id = await read<string>(`pdf-${token}`);
   return id ? readLead(id) : null;
 }
 /** The visitor's own ads audit, from their cookie. */
